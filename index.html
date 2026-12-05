@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BOT4WIN — Crash V.7</title>
+<style>
+  :root {
+    --bg: #0b0911;
+    --text: #ffffff;
+    --text-soft: #a9a4b8;
+    --text-muted: #8f899f;
+
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --highlight: rgba(255, 255, 255, 0.07);
+
+    --sky-top: rgba(96, 205, 252, 0.26);
+    --sky-bottom: rgba(40, 150, 225, 0.14);
+    --sky-top-hover: rgba(110, 212, 253, 0.34);
+    --sky-bottom-hover: rgba(50, 160, 235, 0.2);
+    --sky-border: rgba(135, 215, 253, 0.4);
+    --sky-glow: rgba(56, 189, 248, 0.16);
+
+    --green-glass: rgba(34, 197, 94, 0.15);
+    --green-border: rgba(74, 222, 128, 0.36);
+    --red-glass: rgba(239, 68, 68, 0.15);
+    --red-border: rgba(248, 113, 113, 0.36);
+
+    --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    /* Apple Color Emoji first: on Apple devices it renders all emoji in the iOS style;
+       it contains no letters, so normal text falls through to the system UI font. */
+    --font: "Apple Color Emoji", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", Tahoma, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(44rem 28rem at 50% -10%, rgba(105, 62, 205, 0.2), transparent 70%),
+      radial-gradient(32rem 24rem at 100% 100%, rgba(75, 42, 150, 0.12), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + clamp(1.5rem, 5vh, 3rem))
+      calc(env(safe-area-inset-right, 0px) + 1.25rem)
+      calc(env(safe-area-inset-bottom, 0px) + clamp(1.5rem, 4vh, 2.5rem))
+      calc(env(safe-area-inset-left, 0px) + 1.25rem);
+    display: flex;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  main {
+    width: 100%;
+    max-width: 26rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.5rem;
+    margin: auto 0;
+  }
+
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1.1rem;
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: inset 0 1px 0 var(--highlight);
+  }
+
+  /* Brand */
+  header { text-align: center; }
+  .brand {
+    margin: 0;
+    font-family: "Apple Color Emoji", ui-sans-serif, system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-style: italic;
+    font-weight: 800;
+    font-size: clamp(2rem, 8.5vw, 2.75rem);
+    line-height: 1;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    background: linear-gradient(180deg, #ffffff 35%, #bfaef0 110%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    /* keeps the slanted letterforms from being clipped by the text-fill box */
+    padding-right: 0.25em;
+  }
+  .product {
+    margin: 0.85rem 0 0;
+    color: var(--text-soft);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+  }
+
+  /* Result: compact, centered */
+  .result {
+    align-self: center;
+    width: min(100%, 17rem);
+    min-height: 4.75rem;
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: background-color 0.45s var(--ease), border-color 0.45s var(--ease);
+  }
+  .result-text {
+    font-size: clamp(1.2rem, 5vw, 1.4rem);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .result-text.enter { animation: rise 0.38s var(--ease) both; }
+  .result.green { background: var(--green-glass); border-color: var(--green-border); }
+  .result.red { background: var(--red-glass); border-color: var(--red-border); }
+
+  .dots span { display: inline-block; animation: dot 1.2s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes dot {
+    0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Main button */
+  .bet {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text);
+    width: 100%;
+    height: 3.6rem;
+    padding: 0 1.5rem;
+    border-radius: 1rem;
+    border: 1px solid var(--sky-border);
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+      0 0 22px var(--sky-glow);
+    cursor: pointer;
+    transition:
+      background 0.3s var(--ease),
+      border-color 0.3s var(--ease),
+      box-shadow 0.3s var(--ease),
+      color 0.3s var(--ease),
+      transform 0.18s var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bet:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--sky-top-hover), var(--sky-bottom-hover));
+    transform: translateY(-1px);
+  }
+  .bet:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 2px 6px rgba(0, 0, 0, 0.16),
+      0 0 14px var(--sky-glow);
+  }
+  .bet:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 3px; }
+  .bet:disabled {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03));
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+    color: rgba(255, 255, 255, 0.42);
+    cursor: not-allowed;
+  }
+
+  /* History */
+  .history { padding: 1rem 0.9rem 1.05rem; }
+  .history h2 {
+    margin: 0 0 0.8rem;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-soft);
+    direction: rtl;
+  }
+  .history-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(0.25rem, 1.4vw, 0.45rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .history-row li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.1rem;
+    min-height: 3.1rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--border);
+    text-align: center;
+    font-size: clamp(0.6rem, 2.5vw, 0.78rem);
+    font-weight: 500;
+    line-height: 1.3;
+    transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+  .history-row li.green { background: var(--green-glass); border-color: var(--green-border); }
+  .history-row li.red { background: var(--red-glass); border-color: var(--red-border); }
+  .history-row li.new { animation: rise 0.38s var(--ease) both; }
+
+  /* Footer */
+  footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.25rem;
+  }
+  .telegram {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    color: var(--text-soft);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: background-color 0.3s var(--ease), color 0.3s var(--ease), transform 0.18s var(--ease);
+  }
+  .telegram:hover { background: var(--surface-hover); color: var(--text); transform: translateY(-1px); }
+  .telegram:active { transform: scale(0.98); }
+  .telegram:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 3px; }
+  .telegram svg { width: 1.2rem; height: 1.2rem; flex: none; }
+
+  .disclaimer {
+    margin: 0;
+    max-width: 22rem;
+    text-align: center;
+    direction: rtl;
+    font-size: 0.72rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  /* Larger screens: a little more air and presence */
+  @media (min-width: 768px) {
+    main { max-width: 27rem; gap: 1.75rem; }
+    .history { padding: 1.15rem 1.1rem 1.2rem; }
+    .history-row li { min-height: 3.4rem; font-size: 0.8rem; }
+  }
+  @media (min-width: 1200px) {
+    main { max-width: 28rem; gap: 2rem; }
+  }
+  /* Small phones: tighter rhythm */
+  @media (max-width: 380px) {
+    main { gap: 1.25rem; }
+    .result { width: min(100%, 15rem); }
+    .history { padding: 0.9rem 0.6rem 1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .dots span { animation: none; opacity: 0.7; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="brand">BOT4WIN</h1>
+    <p class="product">Crash V.7</p>
+  </header>
+
+  <section class="glass result" id="result" aria-live="polite" aria-atomic="true">
+    <div class="result-text" id="resultText">🤖 /Start</div>
+  </section>
+
+  <button class="bet" id="betBtn" type="button">Bet 💣</button>
+
+  <section class="glass history" aria-labelledby="historyTitle">
+    <h2 id="historyTitle" lang="fa">تاریخچه 📊</h2>
+    <ul class="history-row" id="history"></ul>
+  </section>
+
+  <footer>
+    <a class="glass telegram" href="https://t.me/Bot4WinPro" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <circle cx="12" cy="12" r="12" fill="#2AABEE"/>
+        <path d="M5.4 11.9l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.2-4.7c.2-.2 0-.3-.3-.1l-6.4 4-2.8-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/>
+      </svg>
+      <span>@Bot4WinPro</span>
+    </a>
+    <p class="disclaimer" lang="fa">خروجی‌ها تصادفی هستند و پیش‌بینی نتیجه بازی نیستند.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var RESULTS = {
+    over:  { text: '🟢 Over +2',  cls: 'green' },
+    under: { text: '🔴 Under -2', cls: 'red' }
+  };
+  var HISTORY_SIZE = 5;
+  var ANALYSE_MS = 1500;
+  var COOLDOWN_MS = 3000;
+
+  var btn = document.getElementById('betBtn');
+  var resultBox = document.getElementById('result');
+  var resultText = document.getElementById('resultText');
+  var historyEl = document.getElementById('history');
+
+  var busy = false;
+  var timers = [];
+
+  // Independent 50/50 pick; uses crypto when available.
+  function randomResult() {
+    var bit;
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint8Array(1);
+      window.crypto.getRandomValues(a);
+      bit = a[0] & 1;
+    } else {
+      bit = Math.random() < 0.5 ? 0 : 1;
+    }
+    return bit === 0 ? RESULTS.over : RESULTS.under;
+  }
+
+  var history = [];
+  for (var i = 0; i < HISTORY_SIZE; i++) history.push(randomResult());
+
+  function renderHistory(animateFirst) {
+    historyEl.innerHTML = '';
+    history.forEach(function (r, idx) {
+      var li = document.createElement('li');
+      li.className = r.cls + (animateFirst && idx === 0 ? ' new' : '');
+      li.textContent = r.text;
+      historyEl.appendChild(li);
+    });
+  }
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  function showLoading() {
+    resultBox.className = 'glass result';
+    resultText.className = 'result-text enter';
+    resultText.innerHTML = 'Processing<span class="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>';
+  }
+
+  function showResult(r) {
+    resultBox.className = 'glass result ' + r.cls;
+    resultText.className = 'result-text';
+    void resultText.offsetWidth; // restart animation
+    resultText.className = 'result-text enter';
+    resultText.textContent = r.text;
+    history.unshift(r);
+    history = history.slice(0, HISTORY_SIZE);
+    renderHistory(true);
+  }
+
+  btn.addEventListener('click', function () {
+    if (busy || btn.disabled) return;
+    busy = true;
+    btn.disabled = true;
+    clearTimers();
+    showLoading();
+
+    timers.push(setTimeout(function () {
+      showResult(randomResult());
+    }, ANALYSE_MS));
+
+    timers.push(setTimeout(function () {
+      btn.disabled = false;
+      busy = false;
+      timers = [];
+    }, COOLDOWN_MS));
+  });
+
+  renderHistory(false);
+})();
+</script>
+</body>
+</html>
