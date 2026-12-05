@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BOT4WIN — Crash V.7</title>
+<style>
+  :root {
+    --bg: #0c0a12;
+    --text: #f4f2f8;
+    --text-soft: #a8a3b6;
+    --text-muted: #8c879b;
+
+    --violet: 139, 109, 240;
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --highlight: rgba(255, 255, 255, 0.07);
+
+    --sky-top: rgba(96, 205, 252, 0.24);
+    --sky-bottom: rgba(40, 150, 225, 0.12);
+    --sky-top-hover: rgba(110, 212, 253, 0.32);
+    --sky-bottom-hover: rgba(50, 160, 235, 0.19);
+    --sky-border: rgba(135, 215, 253, 0.38);
+
+    --green-glass: rgba(34, 197, 94, 0.14);
+    --green-border: rgba(74, 222, 128, 0.34);
+    --red-glass: rgba(239, 68, 68, 0.14);
+    --red-border: rgba(248, 113, 113, 0.34);
+
+    --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --row-ms: 380ms;
+
+    /* Apple Color Emoji first: iOS-style emoji on Apple devices; it has no letters,
+       so regular text falls through to the system UI font. */
+    --font: "Apple Color Emoji", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", Tahoma, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background-color: var(--bg);
+    background-image: radial-gradient(46rem 26rem at 50% -12%, rgba(var(--violet), 0.17), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + clamp(1.5rem, 5vh, 3rem))
+      calc(env(safe-area-inset-right, 0px) + 1.25rem)
+      calc(env(safe-area-inset-bottom, 0px) + clamp(1.25rem, 4vh, 2.5rem))
+      calc(env(safe-area-inset-left, 0px) + 1.25rem);
+    display: flex;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 24rem;
+    margin: auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "main" "hist" "foot";
+    row-gap: 1.5rem;
+  }
+  header { grid-area: head; }
+  .console { grid-area: main; }
+  .history { grid-area: hist; }
+  footer { grid-area: foot; }
+
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: inset 0 1px 0 var(--highlight);
+  }
+
+  /* ---------- Wordmark ---------- */
+  header { text-align: center; }
+  .brand {
+    margin: 0;
+    font-family: "Apple Color Emoji", ui-sans-serif, system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-style: italic;
+    font-weight: 800;
+    font-size: clamp(2.1rem, 9vw, 2.9rem);
+    line-height: 1;
+    letter-spacing: 0.05em;
+    padding: 0.04em 0.14em 0.04em 0.05em; /* room for the italic overhang */
+    display: inline-block;
+    background: linear-gradient(180deg, #ffffff 40%, #b8a8f2 115%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .lockup {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+    color: var(--text-soft);
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+  }
+  .lockup span { padding-left: 0.2em; }
+  .lockup i {
+    display: block;
+    width: 2.2rem;
+    height: 1px;
+    transform: skewX(-30deg);
+    background: linear-gradient(90deg, transparent, rgba(var(--violet), 0.65));
+  }
+  .lockup i:last-child { background: linear-gradient(270deg, transparent, rgba(var(--violet), 0.65)); }
+
+  /* ---------- Console: result + disclosure + button ---------- */
+  .console {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .result {
+    width: min(100%, 15rem);
+    min-height: 3.9rem;
+    padding: 0.8rem 1rem;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: background-color 0.45s var(--ease), border-color 0.45s var(--ease);
+  }
+  .result-text {
+    font-size: clamp(1.15rem, 5vw, 1.3rem);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .result-text.enter { animation: rise 0.36s var(--ease) both; }
+  .result.green { background: var(--green-glass); border-color: var(--green-border); }
+  .result.red { background: var(--red-glass); border-color: var(--red-border); }
+
+  .dots span { display: inline-block; animation: dot 1.2s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes dot {
+    0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .disclosure {
+    margin: 0;
+    max-width: 20rem;
+    text-align: center;
+    direction: rtl;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--text-soft);
+  }
+
+  .bet {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text);
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 1.5rem;
+    border-radius: 0.95rem;
+    border: 1px solid var(--sky-border);
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+      0 0 18px rgba(56, 189, 248, 0.12);
+    cursor: pointer;
+    transition:
+      background 0.3s var(--ease),
+      border-color 0.3s var(--ease),
+      box-shadow 0.3s var(--ease),
+      color 0.3s var(--ease),
+      transform 0.18s var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bet:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--sky-top-hover), var(--sky-bottom-hover));
+    transform: translateY(-1px);
+  }
+  .bet:active:not(:disabled) {
+    transform: scale(0.985);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 2px 6px rgba(0, 0, 0, 0.16),
+      0 0 12px rgba(56, 189, 248, 0.1);
+  }
+  .bet:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 3px; }
+  .bet:disabled {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03));
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+    color: rgba(255, 255, 255, 0.4);
+    cursor: not-allowed;
+  }
+
+  /* ---------- Status + ping (decorative) ---------- */
+  .status-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .status {
+    height: 2.5rem;
+    padding: 0 0.6rem;
+    border-radius: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: nowrap;
+    color: var(--text-soft);
+    font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+  }
+  .dot {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ---------- History: vertical list ---------- */
+  .history-head {
+    height: 2.6rem;
+    margin-bottom: 0.4rem;
+    padding: 0 1rem;
+    border-radius: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.03); /* always neutral: never takes result colors */
+    border: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .history-title {
+    margin: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-soft);
+    direction: rtl;
+  }
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .history-list li {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows var(--row-ms) var(--ease), opacity var(--row-ms) var(--ease);
+  }
+  .history-list li.enter,
+  .history-list li.leave { grid-template-rows: 0fr; opacity: 0; }
+
+  .clip { min-height: 0; overflow: hidden; }
+  .chip {
+    height: 2.6rem;
+    margin-bottom: 0.4rem;
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+    border-radius: 0.8rem;
+    border: 1px solid var(--border);
+    font-size: 0.92rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .history-list li.green .chip { background: var(--green-glass); border-color: var(--green-border); }
+  .history-list li.red .chip { background: var(--red-glass); border-color: var(--red-border); }
+  .history-list li:last-child .chip { margin-bottom: 0; }
+  .history-list li.leave .chip { margin-bottom: 0; }
+
+  /* ---------- Footer (informational, not interactive) ---------- */
+  footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 0.25rem;
+  }
+  .tg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    color: var(--text-soft);
+    font-size: 0.82rem;
+    cursor: default;
+  }
+  .tg svg { width: 1.15rem; height: 1.15rem; flex: none; }
+
+  /* ---------- Desktop: interaction left, history right ---------- */
+  @media (min-width: 900px) {
+    .app {
+      max-width: 50rem;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "head head"
+        "main hist"
+        "foot foot";
+      column-gap: 4rem;
+      row-gap: 2.75rem;
+      align-items: center;
+    }
+    .console { align-self: center; gap: 1.1rem; }
+    .result { width: 16rem; min-height: 4.2rem; }
+    .result-text { font-size: 1.35rem; }
+    .bet { max-width: 20rem; height: 3.7rem; }
+    .status-row { max-width: 20rem; }
+    .history { max-width: 20rem; width: 100%; justify-self: start; }
+    .brand { font-size: 3.3rem; }
+  }
+
+  /* ---------- Tablet ---------- */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .app { max-width: 26rem; row-gap: 1.75rem; }
+  }
+
+  /* ---------- Small phones ---------- */
+  @media (max-width: 380px) {
+    .app { row-gap: 1.25rem; }
+    .result { width: min(100%, 14rem); }
+    .chip { height: 2.45rem; font-size: 0.88rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .dots span { animation: none; opacity: 0.7; }
+    .dot { animation: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 class="brand">BOT4WIN</h1>
+    <div class="lockup" aria-label="Crash V.7"><i aria-hidden="true"></i><span>Crash V.7</span><i aria-hidden="true"></i></div>
+  </header>
+
+  <main class="console">
+    <section class="glass result" id="result" aria-live="polite" aria-atomic="true">
+      <div class="result-text" id="resultText">🤖 /Start</div>
+    </section>
+    <button class="bet" id="betBtn" type="button">Bet 💣</button>
+    <div class="status-row">
+      <div class="glass status" title="Decorative indicator, not a live measurement"><span class="dot" aria-hidden="true"></span><span>Status: Online</span></div>
+      <div class="glass status" id="ping" title="Decorative indicator, not a live measurement">Ping: — ms</div>
+    </div>
+  </main>
+
+  <section class="history" aria-labelledby="historyTitle">
+    <div class="glass history-head"><h2 class="history-title" id="historyTitle" lang="fa">تاریخچه 📊</h2></div>
+    <ul class="history-list" id="history"></ul>
+  </section>
+
+  <footer>
+    <div class="glass tg">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <circle cx="12" cy="12" r="12" fill="#2AABEE"/>
+        <path d="M5.4 11.9l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.2-4.7c.2-.2 0-.3-.3-.1l-6.4 4-2.8-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/>
+      </svg>
+      <span>@Bot4WinPro</span>
+    </div>
+    <p class="disclosure" lang="fa">خروجی‌ها تصادفی هستند و پیش‌بینی نتیجه بازی نیستند.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var RESULTS = {
+    over:  { text: '🟢 Over +2',  cls: 'green' },
+    under: { text: '🔴 Under -2', cls: 'red' }
+  };
+  var HISTORY_SIZE = 5;
+  var LOADING_MS = 1500;
+  var COOLDOWN_MS = 3000;
+  var ROW_MS = 380;
+
+  var btn = document.getElementById('betBtn');
+  var resultBox = document.getElementById('result');
+  var resultText = document.getElementById('resultText');
+  var historyEl = document.getElementById('history');
+
+  var busy = false;
+  var timers = [];
+
+  // Independent 50/50 pick; uses crypto when available.
+  function randomResult() {
+    var bit;
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint8Array(1);
+      window.crypto.getRandomValues(a);
+      bit = a[0] & 1;
+    } else {
+      bit = Math.random() < 0.5 ? 0 : 1;
+    }
+    return bit === 0 ? RESULTS.over : RESULTS.under;
+  }
+
+  var history = [];
+  for (var i = 0; i < HISTORY_SIZE; i++) history.push(randomResult());
+
+  function buildRow(r) {
+    var li = document.createElement('li');
+    li.className = r.cls;
+    var clip = document.createElement('div');
+    clip.className = 'clip';
+    var chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = r.text;
+    clip.appendChild(chip);
+    li.appendChild(clip);
+    return li;
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = '';
+    history.forEach(function (r) { historyEl.appendChild(buildRow(r)); });
+  }
+
+  // New row slides in at the top while the oldest collapses out, keeping the list at five rows.
+  function pushHistory(r) {
+    history.unshift(r);
+    history = history.slice(0, HISTORY_SIZE);
+
+    var stale = historyEl.querySelectorAll('li.leave');
+    for (var s = 0; s < stale.length; s++) historyEl.removeChild(stale[s]);
+
+    var row = buildRow(r);
+    row.classList.add('enter');
+    historyEl.insertBefore(row, historyEl.firstChild);
+
+    var rows = historyEl.children;
+    var oldest = rows.length > HISTORY_SIZE ? rows[rows.length - 1] : null;
+
+    void row.offsetHeight; // commit the collapsed state before animating
+    row.classList.remove('enter');
+    if (oldest) {
+      oldest.classList.add('leave');
+      setTimeout(function () {
+        if (oldest.parentNode === historyEl) historyEl.removeChild(oldest);
+      }, ROW_MS + 40);
+    }
+  }
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  function showLoading() {
+    resultBox.className = 'glass result';
+    resultText.className = 'result-text enter';
+    resultText.innerHTML = 'Processing<span class="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>';
+  }
+
+  function showResult(r) {
+    resultBox.className = 'glass result ' + r.cls;
+    resultText.className = 'result-text';
+    void resultText.offsetWidth; // restart animation
+    resultText.className = 'result-text enter';
+    resultText.textContent = r.text;
+    pushHistory(r);
+  }
+
+  btn.addEventListener('click', function () {
+    if (busy || btn.disabled) return;
+    busy = true;
+    btn.disabled = true;
+    clearTimers();
+    showLoading();
+
+    timers.push(setTimeout(function () {
+      showResult(randomResult());
+    }, LOADING_MS));
+
+    timers.push(setTimeout(function () {
+      btn.disabled = false;
+      busy = false;
+      timers = [];
+    }, COOLDOWN_MS));
+  });
+
+  // Decorative ping value: one random whole number (24-173) per page load, then stable.
+  var pingEl = document.getElementById('ping');
+  var ping = Math.floor(Math.random() * (173 - 24 + 1)) + 24;
+  pingEl.textContent = 'Ping: ' + ping + ' ms';
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
