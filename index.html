@@ -370,41 +370,85 @@
     .chip { height: 2.45rem; font-size: 0.88rem; }
   }
 
-  /* Explicit text nodes prevent iOS Safari flex/bidi spacing issues. */
+  /* Stable, explicit layout for result tokens on every mobile browser. */
   .chip {
-    direction: ltr;
+    display: flex;
+    align-items: center;
     justify-content: flex-start;
+    gap: 0.55rem;
+    direction: ltr;
     white-space: nowrap;
-    letter-spacing: 0 !important;
-    word-spacing: 0 !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-kerning: none;
   }
-  .chip > span,
-  .result-text > bdi,
-  #ping > span,
-  #ping > bdi {
+  .chip .result-emoji,
+  .chip .result-label,
+  .chip .result-value,
+  .result-text .result-emoji,
+  .result-text .result-label,
+  .result-text .result-value,
+  #ping .ping-label,
+  #ping .ping-number,
+  #ping .ping-unit {
     display: inline-block;
+    flex: 0 0 auto;
     direction: ltr;
     unicode-bidi: isolate;
     white-space: nowrap;
-    letter-spacing: 0 !important;
-    word-spacing: 0 !important;
-    font-kerning: none;
-    font-variant-ligatures: none;
-    font-feature-settings: normal !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    writing-mode: horizontal-tb;
+  }
+  .chip .result-emoji,
+  .result-text .result-emoji {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  }
+  .result-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+    font-family: Arial, Helvetica, sans-serif;
   }
   #ping {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 0.28rem;
+    gap: 0.35rem;
     direction: ltr;
     unicode-bidi: isolate;
     white-space: nowrap;
-    letter-spacing: 0 !important;
-    font-variant-numeric: lining-nums !important;
+    letter-spacing: normal !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-variant-numeric: tabular-nums;
   }
-  .result-text { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+  @media (max-width: 600px) {
+    body {
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      padding-top: max(22px, env(safe-area-inset-top));
+      padding-bottom: max(22px, env(safe-area-inset-bottom));
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      row-gap: 1.2rem;
+    }
+    .status-row { gap: 0.45rem; }
+    .status { padding-inline: 0.35rem; gap: 0.35rem; font-size: clamp(0.68rem, 3.1vw, 0.8rem); }
+    .chip { min-width: 0; height: 2.8rem; padding-inline: 0.85rem; font-size: 1rem; }
+    .history-list { width: 100%; }
+    .result-text { font-size: clamp(1.05rem, 4.8vw, 1.25rem); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -496,10 +540,18 @@
     clip.className = 'clip';
     var chip = document.createElement('div');
     chip.className = 'chip';
+    var emoji = document.createElement('span');
+    emoji.className = 'result-emoji';
+    emoji.textContent = r.cls === 'green' ? '🟢' : '🔴';
     var label = document.createElement('span');
-    label.setAttribute('dir', 'ltr');
-    label.textContent = r.text;
+    label.className = 'result-label';
+    label.textContent = r.cls === 'green' ? 'Over' : 'Under';
+    var value = document.createElement('span');
+    value.className = 'result-value';
+    value.textContent = r.cls === 'green' ? '+2' : '-2';
+    chip.appendChild(emoji);
     chip.appendChild(label);
+    chip.appendChild(value);
     clip.appendChild(chip);
     li.appendChild(clip);
     return li;
@@ -551,10 +603,16 @@
     resultText.className = 'result-text';
     void resultText.offsetWidth; // restart animation
     resultText.className = 'result-text enter';
-    var resultLabel = document.createElement('bdi');
-    resultLabel.setAttribute('dir', 'ltr');
-    resultLabel.textContent = r.text;
-    resultText.replaceChildren(resultLabel);
+    var emoji = document.createElement('span');
+    emoji.className = 'result-emoji';
+    emoji.textContent = r.cls === 'green' ? '🟢' : '🔴';
+    var label = document.createElement('span');
+    label.className = 'result-label';
+    label.textContent = r.cls === 'green' ? 'Over' : 'Under';
+    var value = document.createElement('span');
+    value.className = 'result-value';
+    value.textContent = r.cls === 'green' ? '+2' : '-2';
+    resultText.replaceChildren(emoji, label, value);
     pushHistory(r);
   }
 
@@ -579,7 +637,16 @@
   // Decorative ping value: one random whole number (24-173) per page load, then stable.
   var pingEl = document.getElementById('ping');
   var ping = Math.floor(Math.random() * (173 - 24 + 1)) + 24;
-  pingEl.innerHTML = '<span>Ping:</span><bdi dir="ltr" class="ping-number">' + ping + '</bdi><span>ms</span>';
+  var pingLabel = document.createElement('span');
+  pingLabel.className = 'ping-label';
+  pingLabel.textContent = 'Ping:';
+  var pingNumber = document.createElement('span');
+  pingNumber.className = 'ping-number';
+  pingNumber.textContent = String(ping);
+  var pingUnit = document.createElement('span');
+  pingUnit.className = 'ping-unit';
+  pingUnit.textContent = 'ms';
+  pingEl.replaceChildren(pingLabel, pingNumber, pingUnit);
 
   renderHistory();
 })();
