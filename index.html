@@ -80,6 +80,30 @@
     box-shadow: inset 0 1px 0 var(--highlight);
   }
 
+  /* ---------- Decorative back indicator ---------- */
+  .back-indicator {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 1rem);
+    left: calc(env(safe-area-inset-left, 0px) + 1rem);
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 3.4rem;
+    height: 1.8rem;
+    padding: 0 0.5rem;
+    border-radius: 0.7rem;
+    color: var(--text-soft);
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1;
+    cursor: default;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .back-indicator svg { width: 0.85rem; height: 0.85rem; flex: none; }
+
   /* ---------- Wordmark ---------- */
   header { text-align: center; }
   .brand {
@@ -468,6 +492,12 @@
 </style>
 </head>
 <body>
+<div class="glass back-indicator" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" focusable="false">
+    <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span>Back</span>
+</div>
 <div class="app">
   <header>
     <h1 class="brand">BOT4WIN</h1>
